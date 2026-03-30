@@ -1,0 +1,70 @@
+name: RePlate CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: replate_db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: ⬇️  Checkout code
+        uses: actions/checkout@v4
+
+      - name: 🐍  Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 📦  Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: 🔍  Lint with flake8
+        run: |
+          pip install flake8
+          # Stop the build if there are Python syntax errors or undefined names
+          flake8 backend/ --count --select=E9,F63,F7,F82 --show-source --statistics
+          # Exit-zero treats all errors as warnings (adjust max-line-length as needed)
+          flake8 backend/ --count --exit-zero --max-complexity=10 --max-line-length=120 --statistics
+
+      - name: ✅  Run basic smoke test
+        env:
+          DB_HOST: 127.0.0.1
+          DB_USER: root
+          DB_PASSWORD: password
+          DB_NAME: replate_db
+        run: |
+          cd backend
+          python -c "from database import init_db; init_db(); print('DB init OK')"
+          python -c "from app import app; print('Flask app import OK')"
+
+  docker-build:
+    runs-on: ubuntu-latest
+    needs: lint-and-test
+
+    steps:
+      - name: ⬇️  Checkout code
+        uses: actions/checkout@v4
+
+      - name: 🐳  Build Docker image
+        run: docker build -t replate:latest .
+
+      - name: ✅  Verify image built
+        run: docker images replate

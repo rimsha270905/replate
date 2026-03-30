@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Log In – RePlate</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body style="background:var(--cream);min-height:100vh">
+
+<nav>
+  <a href="index.html" class="nav-logo">🌿 Re<span>Plate</span></a>
+  <div class="nav-links">
+    <a href="register.html">Don't have an account? <strong>Sign up</strong></a>
+  </div>
+</nav>
+
+<div style="max-width:440px;margin:3rem auto;padding:0 1rem">
+  <div style="text-align:center;margin-bottom:2rem">
+    <div style="font-size:2.5rem;margin-bottom:0.5rem">🌿</div>
+    <h1 style="font-family:'Fraunces',serif;font-size:2rem;color:var(--green-dark)">Welcome back</h1>
+    <p style="color:var(--text-light);font-size:0.9rem;margin-top:0.3rem">Log in to reserve surplus meals</p>
+  </div>
+
+  <div class="form-container" style="margin:0">
+    <div id="error-msg" style="display:none;background:#f8d7da;color:var(--red);padding:0.8rem 1rem;border-radius:var(--radius-sm);margin-bottom:1rem;font-size:0.88rem"></div>
+
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="email" placeholder="you@email.com" required/>
+    </div>
+
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="password" placeholder="Your password" required/>
+    </div>
+
+    <button class="btn btn-primary btn-lg" onclick="handleLogin()" style="width:100%;margin-top:0.5rem" id="login-btn">
+      Log In →
+    </button>
+
+    <p class="form-link" style="margin-top:1.2rem">
+      New to RePlate? <a href="register.html">Create an account</a>
+    </p>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+async function handleLogin() {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const btn = document.getElementById('login-btn');
+  const errEl = document.getElementById('error-msg');
+
+  if (!email || !password) {
+    errEl.textContent = 'Please fill in all fields.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  btn.textContent = 'Logging in...';
+  btn.disabled = true;
+  errEl.style.display = 'none';
+
+  try {
+    const res = await fetch(`${API}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+
+    if (res.ok) {
+      setUser(data.user);
+      setToken(data.token);
+      showToast('Welcome back, ' + data.user.name.split(' ')[0] + '! 👋');
+      setTimeout(() => {
+        window.location.href = data.user.role === 'restaurant' ? 'restaurant_dashboard.html' : 'food_list.html';
+      }, 800);
+    } else {
+      errEl.textContent = data.error || 'Invalid email or password.';
+      errEl.style.display = 'block';
+      btn.textContent = 'Log In →';
+      btn.disabled = false;
+    }
+  } catch {
+    errEl.textContent = 'Server error. Make sure Flask is running.';
+    errEl.style.display = 'block';
+    btn.textContent = 'Log In →';
+    btn.disabled = false;
+  }
+}
+
+// Allow Enter key
+document.addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>RePlate – Save Food. Save Money.</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">🌿 Re<span>Plate</span></a>
+  <div id="nav-right" class="nav-links"></div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <h1>Save Food.<br/><em>Save Money.</em></h1>
+  <p>Find surplus meals from local restaurants before they go to waste — at a fraction of the price.</p>
+  <a href="food_list.html" class="btn btn-primary btn-lg">Find Food Near Me →</a>
+
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <span class="num" id="stat-meals">—</span>
+      <span class="label">Meals Saved Today</span>
+    </div>
+    <div class="hero-stat">
+      <span class="num" id="stat-waste">—</span>
+      <span class="label">Food Waste Reduced</span>
+    </div>
+    <div class="hero-stat">
+      <span class="num" id="stat-restaurants">—</span>
+      <span class="label">Participating Restaurants</span>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED LISTINGS -->
+<div class="section">
+  <h2 class="section-title">Available Now</h2>
+  <p class="section-sub">Grab a meal before it's gone — updated daily</p>
+
+  <div class="food-grid" id="food-grid"></div>
+
+  <div style="text-align:center;margin-top:2rem">
+    <a href="food_list.html" class="btn btn-outline">View All Listings →</a>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div style="background:var(--white);padding:3rem 2rem">
+  <div style="max-width:800px;margin:0 auto;text-align:center">
+    <h2 class="section-title" style="text-align:center">How It Works</h2>
+    <p class="section-sub" style="text-align:center;margin-bottom:2.5rem">Three simple steps to save food and money</p>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2rem">
+      <div>
+        <div style="font-size:2.5rem;margin-bottom:0.8rem">🔍</div>
+        <h3 style="font-family:'Fraunces',serif;font-size:1.1rem;margin-bottom:0.4rem;color:var(--green-dark)">Browse Meals</h3>
+        <p style="font-size:0.88rem;color:var(--text-light);line-height:1.6">See surplus food from restaurants near you at discounted prices or for free.</p>
+      </div>
+      <div>
+        <div style="font-size:2.5rem;margin-bottom:0.8rem">✅</div>
+        <h3 style="font-family:'Fraunces',serif;font-size:1.1rem;margin-bottom:0.4rem;color:var(--green-dark)">Reserve It</h3>
+        <p style="font-size:0.88rem;color:var(--text-light);line-height:1.6">Click reserve to secure your meal. We'll hold it until pickup time.</p>
+      </div>
+      <div>
+        <div style="font-size:2.5rem;margin-bottom:0.8rem">🛍️</div>
+        <h3 style="font-family:'Fraunces',serif;font-size:1.1rem;margin-bottom:0.4rem;color:var(--green-dark)">Pick Up</h3>
+        <p style="font-size:0.88rem;color:var(--text-light);line-height:1.6">Collect your food at the restaurant before the listed pickup time.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer style="background:var(--green-dark);color:rgba(255,255,255,0.6);text-align:center;padding:2rem;font-size:0.85rem">
+  <p style="font-family:'Fraunces',serif;font-size:1.2rem;color:var(--white);margin-bottom:0.5rem">🌿 RePlate</p>
+  <p>Reducing food waste, one meal at a time. © 2025 RePlate</p>
+</footer>
+
+<!-- FOOD DETAIL MODAL -->
+<div class="modal-overlay" id="food-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modal-food-name">Food Name</div>
+        <div style="color:var(--text-light);font-size:0.85rem;margin-top:0.2rem" id="modal-restaurant">Restaurant</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('food-modal')">✕</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.2rem;font-size:0.88rem">
+      <div><span style="color:var(--text-light)">📍 Location</span><br/><strong id="modal-location">—</strong></div>
+      <div><span style="color:var(--text-light)">⏰ Pickup</span><br/><strong id="modal-pickup">—</strong></div>
+      <div><span style="color:var(--text-light)">📦 Quantity</span><br/><strong id="modal-qty">—</strong></div>
+      <div><span style="color:var(--text-light)">💰 Original</span><br/><strong id="modal-original">—</strong></div>
+    </div>
+    <div style="background:var(--green-pale);border-radius:var(--radius-sm);padding:1rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between">
+      <span style="font-family:'Fraunces',serif;font-size:1.5rem;color:var(--green-dark);font-weight:700" id="modal-price">₹0</span>
+      <span style="font-weight:700;color:var(--red)" id="modal-discount"></span>
+    </div>
+    <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:1.2rem;line-height:1.5" id="modal-desc"></p>
+    <button class="btn btn-primary btn-lg" id="modal-reserve-btn" style="width:100%">Reserve Now</button>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+  // Load featured (up to 6) foods
+  async function loadFeatured() {
+    try {
+      const res = await fetch(`${API}/foods`);
+      const foods = await res.json();
+      const grid = document.getElementById('food-grid');
+      const featured = foods.slice(0, 6);
+      if (!featured.length) {
+        grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:var(--text-light);padding:2rem">No meals listed yet. Check back soon!</p>';
+        return;
+      }
+      grid.innerHTML = featured.map(createFoodCard).join('');
+    } catch {
+      document.getElementById('food-grid').innerHTML = 
+        '<p style="grid-column:1/-1;text-align:center;color:var(--text-light);padding:2rem">Start the Flask server to see live listings.</p>';
+    }
+  }
+
+  // Load analytics stats
+  async function loadStats() {
+    try {
+      const res = await fetch(`${API}/analytics`);
+      const data = await res.json();
+      document.getElementById('stat-meals').textContent = data.total_meals_saved || '132';
+      document.getElementById('stat-waste').textContent = (data.food_waste_kg || '58') + ' kg';
+      document.getElementById('stat-restaurants').textContent = data.total_restaurants || '24';
+    } catch {
+      document.getElementById('stat-meals').textContent = '132';
+      document.getElementById('stat-waste').textContent = '58 kg';
+      document.getElementById('stat-restaurants').textContent = '24';
+    }
+  }
+
+  loadFeatured();
+  loadStats();
+</script>
+</body>
+</html>

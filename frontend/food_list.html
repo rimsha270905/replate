@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Browse Meals – RePlate</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">🌿 Re<span>Plate</span></a>
+  <div id="nav-right" class="nav-links"></div>
+</nav>
+
+<div class="section">
+  <h1 class="section-title">Browse Meals</h1>
+  <p class="section-sub">Surplus food from local restaurants — reserve before it's gone</p>
+
+  <!-- FILTERS -->
+  <div class="filters">
+    <div class="search-bar" style="flex:2">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="search-input" placeholder="Search meals or restaurants..." oninput="applyFilters()"/>
+    </div>
+
+    <select class="filter-select" id="filter-price" onchange="applyFilters()">
+      <option value="">💰 All Prices</option>
+      <option value="free">🎁 Free Only</option>
+      <option value="under50">Under ₹50</option>
+      <option value="under100">Under ₹100</option>
+      <option value="under200">Under ₹200</option>
+    </select>
+
+    <select class="filter-select" id="filter-sort" onchange="applyFilters()">
+      <option value="">Sort By</option>
+      <option value="price_asc">Price: Low to High</option>
+      <option value="price_desc">Price: High to Low</option>
+      <option value="qty_desc">Most Available</option>
+    </select>
+
+    <button class="btn btn-outline btn-sm" onclick="clearFilters()">Clear</button>
+  </div>
+
+  <!-- RESULTS COUNT -->
+  <p id="results-count" style="font-size:0.85rem;color:var(--text-light);margin-bottom:1rem"></p>
+
+  <!-- GRID -->
+  <div class="food-grid" id="food-grid"></div>
+</div>
+
+<!-- FOOD DETAIL MODAL -->
+<div class="modal-overlay" id="food-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modal-food-name"></div>
+        <div style="color:var(--text-light);font-size:0.85rem;margin-top:0.2rem" id="modal-restaurant"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal('food-modal')">✕</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.2rem;font-size:0.88rem">
+      <div><span style="color:var(--text-light)">📍 Location</span><br/><strong id="modal-location"></strong></div>
+      <div><span style="color:var(--text-light)">⏰ Pickup</span><br/><strong id="modal-pickup"></strong></div>
+      <div><span style="color:var(--text-light)">📦 Quantity</span><br/><strong id="modal-qty"></strong></div>
+      <div><span style="color:var(--text-light)">💰 Original</span><br/><strong id="modal-original"></strong></div>
+    </div>
+    <div style="background:var(--green-pale);border-radius:var(--radius-sm);padding:1rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between">
+      <span style="font-family:'Fraunces',serif;font-size:1.5rem;color:var(--green-dark);font-weight:700" id="modal-price">₹0</span>
+      <span style="font-weight:700;color:var(--red)" id="modal-discount"></span>
+    </div>
+    <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:1.2rem;line-height:1.5" id="modal-desc"></p>
+    <button class="btn btn-primary btn-lg" id="modal-reserve-btn" style="width:100%">Reserve Now</button>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+let allFoods = [];
+
+async function init() {
+  try {
+    const res = await fetch(`${API}/foods`);
+    allFoods = await res.json();
+    applyFilters();
+  } catch {
+    document.getElementById('food-grid').innerHTML =
+      '<p style="grid-column:1/-1;text-align:center;color:var(--text-light);padding:3rem">Could not load meals. Start the Flask server!</p>';
+  }
+}
+
+function applyFilters() {
+  const search = document.getElementById('search-input').value.toLowerCase();
+  const price = document.getElementById('filter-price').value;
+  const sort = document.getElementById('filter-sort').value;
+
+  let filtered = allFoods.filter(f => {
+    const matchSearch = !search ||
+      f.food_name.toLowerCase().includes(search) ||
+      (f.restaurant_name || '').toLowerCase().includes(search) ||
+      (f.location || '').toLowerCase().includes(search);
+
+    const dp = parseFloat(f.discount_price) || 0;
+    const matchPrice =
+      price === '' ? true :
+      price === 'free' ? dp === 0 :
+      price === 'under50' ? dp < 50 :
+      price === 'under100' ? dp < 100 :
+      price === 'under200' ? dp < 200 : true;
+
+    return matchSearch && matchPrice;
+  });
+
+  if (sort === 'price_asc') filtered.sort((a,b) => (a.discount_price||0) - (b.discount_price||0));
+  if (sort === 'price_desc') filtered.sort((a,b) => (b.discount_price||0) - (a.discount_price||0));
+  if (sort === 'qty_desc') filtered.sort((a,b) => b.quantity - a.quantity);
+
+  const grid = document.getElementById('food-grid');
+  const count = document.getElementById('results-count');
+  count.textContent = `Showing ${filtered.length} meal${filtered.length !== 1 ? 's' : ''}`;
+
+  if (!filtered.length) {
+    grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:var(--text-light);padding:3rem">No meals match your filters. Try adjusting them!</p>';
+  } else {
+    grid.innerHTML = filtered.map(createFoodCard).join('');
+  }
+}
+
+function clearFilters() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('filter-price').value = '';
+  document.getElementById('filter-sort').value = '';
+  applyFilters();
+}
+
+init();
+</script>
+</body>
+</html>

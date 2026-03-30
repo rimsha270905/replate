@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Reservations – RePlate</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">🌿 Re<span>Plate</span></a>
+  <div id="nav-right" class="nav-links"></div>
+</nav>
+
+<div class="section">
+  <h1 class="section-title">My Reservations</h1>
+  <p class="section-sub">Food you've reserved — remember to pick up before the time!</p>
+
+  <div id="reservations-container">
+    <p style="color:var(--text-light);text-align:center;padding:3rem">Loading your reservations...</p>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+if (!requireAuth('customer')) {}
+
+async function loadReservations() {
+  const container = document.getElementById('reservations-container');
+  try {
+    const res = await fetch(`${API}/reservations`, { headers: authHeaders() });
+    const data = await res.json();
+
+    if (!data.length) {
+      container.innerHTML = `
+        <div style="text-align:center;padding:4rem 2rem">
+          <div style="font-size:3rem;margin-bottom:1rem">🍽️</div>
+          <h2 style="font-family:'Fraunces',serif;color:var(--green-dark);margin-bottom:0.5rem">No reservations yet</h2>
+          <p style="color:var(--text-light);margin-bottom:1.5rem">Browse surplus meals and reserve your first one!</p>
+          <a href="food_list.html" class="btn btn-primary">Browse Meals →</a>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = data.map(r => {
+      const isFree = !r.discount_price || r.discount_price == 0;
+      return `
+        <div style="background:var(--white);border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow-sm);margin-bottom:1rem;display:grid;grid-template-columns:1fr auto;gap:1.5rem;align-items:center">
+          <div>
+            <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.4rem">
+              <h3 style="font-family:'Fraunces',serif;font-size:1.1rem;color:var(--green-dark)">${r.food_name}</h3>
+              <span class="badge badge-success">Reserved ✓</span>
+            </div>
+            <p style="color:var(--text-light);font-size:0.85rem;margin-bottom:0.8rem">
+              🏪 ${r.restaurant_name || 'Restaurant'} &nbsp;·&nbsp; 📍 ${r.location} &nbsp;·&nbsp; ⏰ Pickup by ${r.pickup_time}
+            </p>
+            <p style="font-size:0.8rem;color:var(--text-light)">Reserved on: ${formatDate(r.reservation_time)}</p>
+          </div>
+          <div style="text-align:right">
+            <div style="font-family:'Fraunces',serif;font-size:1.5rem;font-weight:700;color:var(--green-main)">${isFree ? 'FREE' : '₹'+r.discount_price}</div>
+            ${!isFree && r.original_price ? `<div style="text-decoration:line-through;color:var(--text-light);font-size:0.82rem">₹${r.original_price}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  } catch {
+    container.innerHTML = '<p style="color:var(--red);text-align:center;padding:2rem">Error loading reservations. Is the server running?</p>';
+  }
+}
+
+loadReservations();
+</script>
+</body>
+</html>

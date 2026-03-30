@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Analytics – RePlate</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">🌿 Re<span>Plate</span></a>
+  <div id="nav-right" class="nav-links"></div>
+</nav>
+
+<div class="section">
+  <h1 class="section-title">Impact Dashboard</h1>
+  <p class="section-sub">See how RePlate is reducing food waste across the city</p>
+
+  <!-- KEY STATS -->
+  <div class="stats-grid" style="margin-bottom:2rem">
+    <div class="stat-card">
+      <div class="stat-label">Meals Saved Today</div>
+      <div class="stat-val" id="stat-meals">—</div>
+    </div>
+    <div class="stat-card" style="border-color:var(--green-light)">
+      <div class="stat-label">Food Waste Reduced</div>
+      <div><span class="stat-val" id="stat-waste">—</span> <span class="stat-unit">kg</span></div>
+    </div>
+    <div class="stat-card" style="border-color:var(--orange)">
+      <div class="stat-label">Restaurants Registered</div>
+      <div class="stat-val" id="stat-restaurants">—</div>
+    </div>
+    <div class="stat-card" style="border-color:#9b59b6">
+      <div class="stat-label">Total Customers</div>
+      <div class="stat-val" id="stat-customers">—</div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+    <!-- Monthly Impact Chart -->
+    <div class="chart-container">
+      <div class="chart-title">Monthly Meals Saved</div>
+      <canvas id="meals-chart" height="220"></canvas>
+    </div>
+
+    <!-- Top Restaurants -->
+    <div class="chart-container">
+      <div class="chart-title">Top Restaurants by Impact</div>
+      <canvas id="restaurants-chart" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- RECENT RESERVATIONS -->
+  <div class="chart-container" style="margin-top:1.5rem">
+    <div class="chart-title">Recent Activity</div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Food Item</th>
+          <th>Restaurant</th>
+          <th>Customer</th>
+          <th>Reserved At</th>
+          <th>Price</th>
+        </tr>
+      </thead>
+      <tbody id="recent-body">
+        <tr><td colspan="5" style="text-align:center;color:var(--text-light)">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="script.js"></script>
+<script>
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+async function loadAnalytics() {
+  try {
+    const res = await fetch(`${API}/analytics`);
+    const data = await res.json();
+
+    document.getElementById('stat-meals').textContent = data.total_meals_saved || 0;
+    document.getElementById('stat-waste').textContent = data.food_waste_kg || 0;
+    document.getElementById('stat-restaurants').textContent = data.total_restaurants || 0;
+    document.getElementById('stat-customers').textContent = data.total_customers || 0;
+
+    // Monthly chart
+    const monthlyData = data.monthly_meals || [12,18,24,30,38,45,52,61,70,80,95,110];
+    new Chart(document.getElementById('meals-chart'), {
+      type: 'bar',
+      data: {
+        labels: MONTHS,
+        datasets: [{
+          label: 'Meals Saved',
+          data: monthlyData,
+          backgroundColor: 'rgba(64,145,108,0.7)',
+          borderColor: '#40916c',
+          borderWidth: 2,
+          borderRadius: 6
+        }, {
+          label: 'Waste (kg)',
+          data: monthlyData.map(v => Math.round(v * 0.45)),
+          backgroundColor: 'rgba(116,198,157,0.5)',
+          borderColor: '#74c69d',
+          borderWidth: 2,
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: 'top' } },
+        scales: { y: { beginAtZero: true, grid: { color: '#f0ece5' } }, x: { grid: { display: false } } }
+      }
+    });
+
+    // Restaurants chart
+    const topRestaurants = data.top_restaurants || [
+      { name: 'Spice Garden', count: 45 },
+      { name: 'Urban Cafe', count: 32 },
+      { name: 'Bistro Blue', count: 28 },
+      { name: 'Green Bowl', count: 22 },
+      { name: 'Fresh Eats', count: 15 }
+    ];
+
+    new Chart(document.getElementById('restaurants-chart'), {
+      type: 'doughnut',
+      data: {
+        labels: topRestaurants.map(r => r.name),
+        datasets: [{
+          data: topRestaurants.map(r => r.count),
+          backgroundColor: ['#40916c','#74c69d','#2d6a4f','#d8f3dc','#1a3a2a'],
+          borderWidth: 3,
+          borderColor: '#fff'
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { position: 'right' } }
+      }
+    });
+
+    // Recent activity
+    const tbody = document.getElementById('recent-body');
+    const recent = data.recent_reservations || [];
+    if (!recent.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-light)">No recent activity yet</td></tr>';
+    } else {
+      tbody.innerHTML = recent.map(r => `
+        <tr>
+          <td><strong>${r.food_name}</strong></td>
+          <td>${r.restaurant_name}</td>
+          <td>${r.customer_name}</td>
+          <td>${formatDate(r.reservation_time)}</td>
+          <td><strong style="color:var(--green-main)">${!r.discount_price || r.discount_price==0 ? 'FREE' : '₹'+r.discount_price}</strong></td>
+        </tr>
+      `).join('');
+    }
+
+  } catch {
+    // Show demo data if server not running
+    document.getElementById('stat-meals').textContent = '132';
+    document.getElementById('stat-waste').textContent = '58';
+    document.getElementById('stat-restaurants').textContent = '24';
+    document.getElementById('stat-customers').textContent = '312';
+  }
+}
+
+loadAnalytics();
+</script>
+</body>
+</html>

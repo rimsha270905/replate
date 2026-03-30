@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign Up – RePlate</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo">🌿 Re<span>Plate</span></a>
+  <div class="nav-links">
+    <a href="login.html">Already have an account? <strong>Log in</strong></a>
+  </div>
+</nav>
+
+<div style="max-width:480px;margin:2rem auto;padding:0 1rem">
+  <div style="text-align:center;margin-bottom:1.5rem">
+    <div style="font-size:2.5rem;margin-bottom:0.5rem">🌱</div>
+    <h1 style="font-family:'Fraunces',serif;font-size:2rem;color:var(--green-dark)">Join RePlate</h1>
+    <p style="color:var(--text-light);font-size:0.9rem;margin-top:0.3rem">Start saving food and money today</p>
+  </div>
+
+  <div class="form-container" style="margin:0">
+    <div id="error-msg" style="display:none;background:#f8d7da;color:var(--red);padding:0.8rem 1rem;border-radius:var(--radius-sm);margin-bottom:1rem;font-size:0.88rem"></div>
+
+    <!-- ROLE SELECTOR -->
+    <p style="font-size:0.85rem;font-weight:600;color:var(--text-mid);margin-bottom:0.6rem">I am a...</p>
+    <div class="role-selector">
+      <div class="role-option active" id="role-customer" onclick="selectRole('customer')">
+        <div class="icon">🛍️</div>
+        <div class="role-name">Customer</div>
+        <div class="role-desc">Browse & reserve meals</div>
+      </div>
+      <div class="role-option" id="role-restaurant" onclick="selectRole('restaurant')">
+        <div class="icon">🍽️</div>
+        <div class="role-name">Restaurant</div>
+        <div class="role-desc">Post surplus food</div>
+      </div>
+    </div>
+    <input type="hidden" id="role" value="customer"/>
+
+    <div class="form-group">
+      <label id="name-label">Your Full Name</label>
+      <input type="text" id="name" placeholder="Priya Sharma" required/>
+    </div>
+
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" id="email" placeholder="you@email.com" required/>
+    </div>
+
+    <div class="form-group">
+      <label>Phone Number</label>
+      <input type="tel" id="phone" placeholder="+91 98765 43210"/>
+    </div>
+
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="password" placeholder="Min. 6 characters" required/>
+    </div>
+
+    <div class="form-group">
+      <label>Confirm Password</label>
+      <input type="password" id="confirm-password" placeholder="Re-enter password" required/>
+    </div>
+
+    <button class="btn btn-primary btn-lg" onclick="handleRegister()" style="width:100%;margin-top:0.5rem" id="reg-btn">
+      Create Account →
+    </button>
+
+    <p class="form-link">Already have an account? <a href="login.html">Log in</a></p>
+  </div>
+</div>
+
+<script src="script.js"></script>
+<script>
+function selectRole(role) {
+  document.getElementById('role').value = role;
+  document.getElementById('role-customer').classList.toggle('active', role === 'customer');
+  document.getElementById('role-restaurant').classList.toggle('active', role === 'restaurant');
+  document.getElementById('name-label').textContent = role === 'restaurant' ? 'Restaurant Name' : 'Your Full Name';
+  document.getElementById('name').placeholder = role === 'restaurant' ? 'Spice Garden, Indiranagar' : 'Priya Sharma';
+}
+
+async function handleRegister() {
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const phone = document.getElementById('phone').value.trim();
+  const password = document.getElementById('password').value;
+  const confirm = document.getElementById('confirm-password').value;
+  const role = document.getElementById('role').value;
+  const btn = document.getElementById('reg-btn');
+  const errEl = document.getElementById('error-msg');
+
+  errEl.style.display = 'none';
+
+  if (!name || !email || !password) { errEl.textContent = 'Name, email and password are required.'; errEl.style.display = 'block'; return; }
+  if (password.length < 6) { errEl.textContent = 'Password must be at least 6 characters.'; errEl.style.display = 'block'; return; }
+  if (password !== confirm) { errEl.textContent = 'Passwords do not match.'; errEl.style.display = 'block'; return; }
+
+  btn.textContent = 'Creating account...';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(`${API}/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, phone, password, role })
+    });
+    const data = await res.json();
+
+    if (res.ok) {
+      showToast('Account created! Welcome to RePlate 🎉');
+      setTimeout(() => window.location.href = 'login.html', 1200);
+    } else {
+      errEl.textContent = data.error || 'Registration failed.';
+      errEl.style.display = 'block';
+      btn.textContent = 'Create Account →';
+      btn.disabled = false;
+    }
+  } catch {
+    errEl.textContent = 'Server error. Make sure Flask is running.';
+    errEl.style.display = 'block';
+    btn.textContent = 'Create Account →';
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
